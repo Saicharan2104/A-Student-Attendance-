@@ -1,0 +1,252 @@
+Proj cps
+#include <stdio.h>
+#include <string.h>
+#include <ctype.h>
+
+#define MAX_STUDENTS 100
+#define MAX_SESSIONS 10
+
+typedef struct {
+    int rollNo;
+    char name[50];
+    char days[MAX_SESSIONS];
+    int presentCount;
+    int totalSessions;
+    float attendancePct;
+} StudentAttendance;
+
+StudentAttendance students[MAX_STUDENTS];
+int studentCount = 0;
+
+void updateSummary(StudentAttendance *s) {
+    s->presentCount = 0;
+    s->totalSessions = 0;
+
+    for (int i = 0; i < MAX_SESSIONS; i++) {
+        if (s->days[i] == 'P' ||
+            s->days[i] == 'A' ||
+            s->days[i] == 'L') {
+
+            s->totalSessions++;
+
+            if (s->days[i] == 'P')
+                s->presentCount++;
+        }
+    }
+
+    if (s->totalSessions > 0)
+        s->attendancePct =
+        (float)s->presentCount / s->totalSessions * 100;
+    else
+        s->attendancePct = 0;
+}
+
+int findStudent(int rollNo) {
+    for (int i = 0; i < studentCount; i++) {
+        if (students[i].rollNo == rollNo)
+            return i;
+    }
+    return -1;
+}
+
+char readStatus() {
+    char status;
+
+    printf("Enter status (P/A/L): ");
+    scanf(" %c", &status);
+
+    status = toupper(status);
+
+    while (status != 'P' &&
+           status != 'A' &&
+           status != 'L') {
+
+        printf("Invalid! Enter P, A or L: ");
+        scanf(" %c", &status);
+        status = toupper(status);
+    }
+
+    return status;
+}
+
+void addStudents() {
+    int n;
+
+    printf("Enter number of students: ");
+    scanf("%d", &n);
+
+    for (int i = 0; i < n && studentCount < MAX_STUDENTS; i++) {
+
+        printf("\nEnter roll number: ");
+        scanf("%d", &students[studentCount].rollNo);
+
+        if (findStudent(students[studentCount].rollNo) != -1) {
+            printf("Roll number already exists!\n");
+            continue;
+        }
+
+        printf("Enter name: ");
+        scanf(" %49[^\n]", students[studentCount].name);
+
+        for (int j = 0; j < MAX_SESSIONS; j++)
+            students[studentCount].days[j] = '-';
+
+        updateSummary(&students[studentCount]);
+        studentCount++;
+    }
+}
+
+void recordAttendance() {
+    int session;
+
+    if (studentCount == 0) {
+        printf("Add students first!\n");
+        return;
+    }
+
+    printf("Enter session number (1-10): ");
+    scanf("%d", &session);
+
+    if (session < 1 || session > 10) {
+        printf("Invalid session!\n");
+        return;
+    }
+
+    for (int i = 0; i < studentCount; i++) {
+        printf("\n%s\n", students[i].name);
+
+        students[i].days[session - 1] = readStatus();
+
+        updateSummary(&students[i]);
+    }
+
+    printf("\nAttendance recorded successfully!\n");
+}
+
+void updateIndividual() {
+    int roll, session, index;
+
+    printf("Enter roll number: ");
+    scanf("%d", &roll);
+
+    index = findStudent(roll);
+
+    if (index == -1) {
+        printf("Student not found!\n");
+        return;
+    }
+
+    printf("Enter session number (1-10): ");
+    scanf("%d", &session);
+
+    if (session < 1 || session > 10) {
+        printf("Invalid session!\n");
+        return;
+    }
+
+    students[index].days[session - 1] = readStatus();
+
+    updateSummary(&students[index]);
+
+    printf("Attendance updated!\n");
+}
+
+void displayAll() {
+    printf("\n--- ATTENDANCE REPORT ---\n");
+
+    for (int i = 0; i < studentCount; i++) {
+
+        printf("\nRoll Number: %d", students[i].rollNo);
+        printf("\nName: %s", students[i].name);
+
+        printf("\nAttendance: %.2f%%",
+               students[i].attendancePct);
+
+        printf("\nPresent: %d",
+               students[i].presentCount);
+
+        printf("\nTotal Sessions: %d\n",
+               students[i].totalSessions);
+    }
+}
+
+void showShortage() {
+    int found = 0;
+
+    printf("\n--- SHORTAGE WARNING ---\n");
+
+    for (int i = 0; i < studentCount; i++) {
+
+        int p = students[i].presentCount;
+        int t = students[i].totalSessions;
+
+        if (t > 0 && students[i].attendancePct < 75) {
+
+            found = 1;
+
+            int needed = 3 * t - 4 * p;
+
+            printf("\nName: %s", students[i].name);
+
+            printf("\nAttendance: %.2f%%",
+                   students[i].attendancePct);
+
+            printf("\nFuture sessions needed: %d\n",
+                   needed);
+        }
+    }
+
+    if (!found)
+        printf("No attendance shortage!\n");
+}
+
+int main() {
+    int choice;
+
+    do {
+        printf("\n===== WEEKLY ATTENDANCE SYSTEM =====\n");
+
+        printf("\n1. Add Students");
+        printf("\n2. Record Attendance");
+        printf("\n3. Update Individual Attendance");
+        printf("\n4. Display Attendance");
+        printf("\n5. Shortage Warning");
+        printf("\n0. Exit");
+
+        printf("\n\nEnter choice: ");
+        scanf("%d", &choice);
+
+        switch (choice) {
+
+            case 1:
+                addStudents();
+                break;
+
+            case 2:
+                recordAttendance();
+                break;
+
+            case 3:
+                updateIndividual();
+                break;
+
+            case 4:
+                displayAll();
+                break;
+
+            case 5:
+                showShortage();
+                break;
+
+            case 0:
+                printf("Thank you!\n");
+                break;
+
+            default:
+                printf("Invalid choice!\n");
+        }
+
+    } while (choice != 0);
+
+    return 0;
+}
